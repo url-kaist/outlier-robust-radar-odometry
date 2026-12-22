@@ -1,0 +1,26 @@
+--- a/include/SE2posemanager.hpp
++++ b/include/SE2posemanager.hpp
+@@ -188,7 +188,9 @@
+         if (dataset_name_ == "oxford") {
+             q_tf = tf::createQuaternionFromYaw(xyyaw_rel[2]);
+         } else if (dataset_name_ == "mulran") {
+-            // ToDo. Why minus yaw is required?
++            // The radar frame has y to the right (azimuths grow clockwise) and the ground truth has y to the
++            // left, so both the yaw and the lateral translation change sign.
++            Tgt(1, 3) = -xyyaw_rel[1];
+             q_tf = tf::createQuaternionFromYaw(-xyyaw_rel[2]);
+         }
+         Eigen::Quaternionf q(q_tf.w(), q_tf.x(), q_tf.y(), q_tf.z());
+@@ -226,10 +228,10 @@
+                    const double time_unit_denominator) {
+         double        tsx_gt   = Tgt(0, 3);
+         double        tsy_gt   = Tgt(1, 3);
+-        double        yaw_gt   = -1 * asin(Tgt(0, 1));
++        double        yaw_gt   = asin(Tgt(0, 1)); // as get_transform() in scripts/ expects with y to the right
+         double        tsx_test = Test(0, 3);
+         double        tsy_test = Test(1, 3);
+-        double        yaw_test = -1 * asin(Test(0, 1));
++        double        yaw_test = asin(Test(0, 1));
+         std::ofstream FileObj;
+         FileObj.open(output_pose_path_, std::ios::app);
+         FileObj << tsx_gt << "," << tsy_gt << "," << yaw_gt << "," << tsx_test << "," << tsy_test << "," << yaw_test
