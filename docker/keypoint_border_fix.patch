@@ -1,0 +1,24 @@
+--- a/include/radar_loader.hpp
++++ b/include/radar_loader.hpp
+@@ -123,7 +123,21 @@
+         convert_to_bev(radar_feat.feat_in_cart_, cart_resolution_, cart_pixel_width_,
+                        patch_size_, radar_feat.kp_, radar_feat.t_);
+ 
++        // ORB::compute drops keypoints that round onto the image border. Keep the points and times
++        // aligned with the descriptors, otherwise every later match uses a neighbouring point.
++        for (size_t k = 0; k < radar_feat.kp_.size(); ++k) radar_feat.kp_[k].class_id = static_cast<int>(k);
++        const size_t num_before = radar_feat.kp_.size();
+         detector_->compute(radar_feat.img_, radar_feat.kp_, radar_feat.desc_);
++        if (radar_feat.kp_.size() != num_before) {
++            cout << "[border fix] dropped keypoints: " << num_before - radar_feat.kp_.size() << endl;
++            for (size_t k = 0; k < radar_feat.kp_.size(); ++k) {
++                const int idx = radar_feat.kp_[k].class_id;
++                radar_feat.feat_in_cart_.col(k) = radar_feat.feat_in_cart_.col(idx).eval();
++                radar_feat.t_[k] = radar_feat.t_[idx];
++            }
++            radar_feat.feat_in_cart_.conservativeResize(3, radar_feat.kp_.size());
++            radar_feat.t_.resize(radar_feat.kp_.size());
++        }
+ 
+         auto max_t = *max_element(std::begin(times), std::end(times));
+         auto min_t = *min_element(std::begin(times), std::end(times));
